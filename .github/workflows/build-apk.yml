@@ -13,6 +13,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unpack phuoc-loc-craft-app-kit v3
+        run: |
+          ZIP_FILE=$(ls -1 phuoc-loc-craft-app-kit*v3*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found zip: $ZIP_FILE"
+            rm -rf _v3_unpack
+            mkdir -p _v3_unpack
+            unzip -o "$ZIP_FILE" -d _v3_unpack
+            cp -rf _v3_unpack/phuoc-loc-craft-app-kit/. .
+            rm -rf _v3_unpack
+            echo "Unpacked v3 kit successfully."
+          else
+            echo "No v3 zip found; using existing repo files."
+            exit 1
+          fi
+
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
@@ -24,11 +40,12 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Configure Android SDK (pre-installed)
+      - name: Configure pre-installed Android SDK
         run: |
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
 
       - name: Install Capacitor dependencies
         run: npm install --no-audit --no-fund
@@ -39,6 +56,20 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Apply custom grass-block Android launcher icons
+        run: |
+          if [ -d "android_icons" ]; then
+            cp -rf android_icons/* android/app/src/main/res/
+          fi
+          BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
+          cat > "$BG_XML" << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#2c2119</color>
+          </resources>
+          XML
+          echo "Applied custom Android icons successfully."
 
       - name: Patch AndroidManifest.xml (landscape, hardware acceleration, INTERNET)
         run: |
