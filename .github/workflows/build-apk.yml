@@ -84,4 +84,4 @@ jobs:
         with:
           name: phuoc-loc-craft-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: errorname: Build Android APK (Phuoc Loc Craft)
+          if-no-files-found: error
