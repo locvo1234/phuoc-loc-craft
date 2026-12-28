@@ -3285,6 +3285,11 @@ class GLRenderer {
   initShaders() {
     // 1. Main Voxel Terrain Shader (AO + Dual Light + Wind + Animated Water + Lava + Fog + Specular)
     const vVox = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
       attribute vec3 aPos;
       attribute vec2 aUV;
       attribute float aSky;
@@ -3323,7 +3328,11 @@ class GLRenderer {
       }
     `;
     const fVox = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
       varying vec2 vUV;
       varying float vSky;
       varying float vBlk;
