@@ -1,0 +1,22 @@
+{
+  "name": "Phuoc Loc Craft 1.21.0",
+  "short_name": "PhuocLocCraft",
+  "description": "Game sinh tồn xây dựng khối pixel 72 khối, 38 vật phẩm, 61 công thức (VI/EN, lưu trữ IndexedDB).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1b2838",
+  "theme_color": "#4f8b2f",
+  "lang": "vi",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

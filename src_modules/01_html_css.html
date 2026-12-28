@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e2a1e">
+<meta name="screen-orientation" content="landscape">
+<link rel="manifest" href="manifest.json">
+<title>Phuoc Loc Craft</title>
+<style>
+@font-face {
+  font-family: 'PixelMC';
+  src: local('Courier New'), local('Consolas'), local('monospace');
+}
+:root {
+  --mc-bg: #c6c6c6;
+  --mc-light: #ffffff;
+  --mc-dark: #555555;
+  --mc-slot: #8b8b8b;
+  --mc-slot-dark: #373737;
+  --mc-green: #3c8527;
+  --mc-shadow: #1b1b1b;
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d131a;
+  font-family: 'Courier New', Consolas, 'Lucida Console', monospace;
+  font-weight: 700;
+  color: #fff;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+#gameCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+/* Subtle vignette / underwater / lava / hurt screen overlays */
+#screenTint {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  transition: background 0.12s linear;
+}
+#hurtFlash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: rgba(210, 20, 20, 0);
+  transition: background 0.15s ease-out;
+}
+#crosshairWrap {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 12;
+  display: none;
+}
+#crosshairSvg {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+}
+#crosshairPlus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+}
+#crosshairPlus::before, #crosshairPlus::after {
+  content: '';
+  position: absolute;
+  background: rgba(255,255,255,0.82);
+  mix-blend-mode: difference;
+}
+#crosshairPlus::before { left: 7px; top: 0; width: 2px; height: 16px; }
+#crosshairPlus::after  { top: 7px; left: 0; width: 16px; height: 2px; }
+
+/* ====== IMAGE 3: TITLE SCREEN ====== */
+#titleScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(12px, var(--safe-t)) max(18px, var(--safe-r)) max(8px, var(--safe-b)) max(18px, var(--safe-l));
+  background: rgba(22, 34, 24, 0.24);
+  backdrop-filter: blur(2.6px);
+  -webkit-backdrop-filter: blur(2.6px);
+}
+#logoWrap {
+  position: relative;
+  margin-top: 2vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#logoCanvas {
+  width: min(82vw, 660px);
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 0 rgba(0,0,0,0.45));
+}
+#splashText {
+  position: absolute;
+  right: 2%;
+  bottom: -6%;
+  color: #ffff00;
+  font-size: clamp(11px, 2.3vw, 19px);
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  text-shadow: 2px 2px 0 #3f3f00, -1px -1px 0 #3f3f00;
+  transform-origin: center center;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: splashBounce 0.52s ease-in-out infinite alternate;
+}
+@keyframes splashBounce {
+  from { transform: rotate(-16deg) scale(0.95); }
+  to   { transform: rotate(-16deg) scale(1.06); }
+}
+#menuButtons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(84vw, 420px);
+  margin: auto 0;
+}
+.mc-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+.mc-btn {
+  flex: 1;
+  height: clamp(34px, 8.2vh, 42px);
+  background:
+    linear-gradient(180deg, #8b8b8b 0%, #6f6f6f 50%, #646464 100%);
+  border: 2px solid #000;
+  box-shadow:
+    inset 2px 2px 0 #a8a8a8,
+    inset -2px -2px 0 #484848;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(12px, 2.4vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-shadow: 2px 2px 0 #2b2b2b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  transition: filter 0.08s;
+}
+.mc-btn:hover, .mc-btn:focus-visible {
+  background: linear-gradient(180deg, #7f95c4 0%, #5e74a8 100%);
+  box-shadow: inset 2px 2px 0 #aebde0, inset -2px -2px 0 #3f507a;
+  color: #ffffa0;
+  outline: none;
+}
+.mc-btn:active {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+.mc-btn.mc-green {
+  background: linear-gradient(180deg, #4ea333 0%, #3a7f24 100%);
+  box-shadow: inset 2px 2px 0 #70c954, inset -2px -2px 0 #255716;
+}
+.mc-btn.mc-red {
+  background: linear-gradient(180deg, #b84242 0%, #8f2d2d 100%);
+  box-shadow: inset 2px 2px 0 #d96b6b, inset -2px -2px 0 #5e1a1a;
+}
+.mc-btn-icon {
+  flex: 0 0 clamp(34px, 8.2vh, 42px);
+  padding: 0;
+  font-size: 18px;
+}
+#titleFooter {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: clamp(9px, 1.8vw, 12px);
+  line-height: 1.25;
+  text-shadow: 1.5px 1.5px 0 #1e1e1e;
+  color: #fff;
+  pointer-events: none;
+}
+#titleFooterRight { text-align: right; }
+
+/* ====== IMAGE 1: GAMEPLAY HUD ====== */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  display: none;
+}
+#posBox {
+  position: absolute;
+  top: max(14px, calc(var(--safe-t) + 10px));
+  left: max(14px, calc(var(--safe-l) + 10px));
+  background: rgba(20, 22, 26, 0.62);
+  padding: 4px 10px;
+  font-size: clamp(11px, 2.1vw, 14px);
+  letter-spacing: 0.3px;
+  color: #f4f4f4;
+  text-shadow: 1.5px 1.5px 0 #111;
+  border-radius: 1px;
+  white-space: nowrap;
+}
+#fpsBox {
+  position: absolute;
+  top: max(14px, calc(var(--safe-t) + 10px));
+  right: max(14px, calc(var(--safe-r) + 10px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+#fpsText {
+  background: rgba(20, 22, 26, 0.45);
+  padding: 3px 7px;
+  font-size: 10px;
+  color: #c8ffd0;
+  text-shadow: 1px 1px 0 #000;
+  display: none;
+}
+#fsBtnHud {
+  width: 30px;
+  height: 30px;
+  background: rgba(110,110,110,0.45);
+  border: 2px solid rgba(25,25,25,0.75);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.35);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Top-center 3 classic square buttons (Image 1) */
+#topCenterBtns {
+  position: absolute;
+  top: max(6px, calc(var(--safe-t) + 4px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+.hud-top-btn {
+  width: clamp(32px, 6.2vh, 38px);
+  height: clamp(32px, 6.2vh, 38px);
+  background: rgba(145, 145, 145, 0.68);
+  border: 2px solid #2b2b2b;
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.42),
+    inset -2px -2px 0 rgba(40,40,40,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.hud-top-btn:active { background: rgba(185,185,185,0.85); }
+.hud-top-btn svg { width: 22px; height: 22px; shape-rendering: crispEdges; }
+
+/* Status effect pills in-game top-right compact */
+#hudEffects {
+  position: absolute;
+  top: max(50px, calc(var(--safe-t) + 44px));
+  right: max(12px, calc(var(--safe-r) + 10px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+.hud-eff-pill {
+  background: rgba(20, 20, 20, 0.72);
+  border: 2px solid #555;
+  padding: 3px 7px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* Classic Bedrock D-pad Left (Image 1) */
+#dpad {
+  position: absolute;
+  left: max(22px, calc(var(--safe-l) + 18px));
+  bottom: max(18px, calc(var(--safe-b) + 14px));
+  width: clamp(128px, 34vh, 166px);
+  height: clamp(128px, 34vh, 166px);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 1fr;
+  gap: 3px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.dpad-btn {
+  background: rgba(138, 138, 138, 0.56);
+  border: 2px solid rgba(45, 45, 45, 0.85);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.28),
+    inset -2px -2px 0 rgba(40,40,40,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  transition: background 0.05s;
+}
+.dpad-btn.active {
+  background: rgba(205, 215, 205, 0.82);
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.55);
+}
+.dpad-btn svg {
+  width: 60%;
+  height: 60%;
+  fill: #24331d;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.dpad-empty { pointer-events: none; }
+
+/* Right Jump Button (Image 1) */
+#rightControls {
+  position: absolute;
+  right: max(26px, calc(var(--safe-r) + 22px));
+  bottom: max(38px, calc(var(--safe-b) + 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  pointer-events: auto;
+}
+#jumpBtn {
+  width: clamp(50px, 13.5vh, 66px);
+  height: clamp(50px, 13.5vh, 66px);
+  background: rgba(138, 138, 138, 0.56);
+  border: 2px solid rgba(45,45,45,0.85);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.28),
+    inset -2px -2px 0 rgba(40,40,40,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+#jumpBtn.active { background: rgba(210,220,210,0.82); }
+#jumpBtn svg { width: 58%; height: 58%; fill: #24331d; pointer-events: none; }
+
+#flyDownBtn {
+  width: clamp(44px, 11.5vh, 56px);
+  height: clamp(36px, 9.5vh, 44px);
+  background: rgba(120, 120, 145, 0.56);
+  border: 2px solid rgba(45,45,65,0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 16px;
+}
+
+/* Bottom center Hotbar + Survival Bars + Item Name Toast */
+#bottomCenter {
+  position: absolute;
+  bottom: max(8px, calc(var(--safe-b) + 6px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+#heldItemName {
+  font-size: clamp(10px, 2vw, 13px);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 #111;
+  background: rgba(0,0,0,0.35);
+  padding: 1px 8px;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+#survivalBars {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+#barTopRow, #barMidRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.icon-bar {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.stat-icon {
+  width: clamp(11px, 2.3vh, 15px);
+  height: clamp(11px, 2.3vh, 15px);
+  image-rendering: pixelated;
+}
+#xpWrap {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  background: #1d241c;
+  border: 1px solid #000;
+  margin-bottom: 2px;
+}
+#xpFill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(180deg, #9cff57 0%, #4ec420 100%);
+}
+#xpLvl {
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #80ff20;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
+  display: none;
+}
+
+#hotbar {
+  display: flex;
+  align-items: center;
+  background: rgba(30, 30, 30, 0.72);
+  border: 2px solid #2b2b2b;
+  padding: 2px;
+  pointer-events: auto;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+}
+.hot-slot {
+  position: relative;
+  width: clamp(32px, 8.2vh, 44px);
+  height: clamp(32px, 8.2vh, 44px);
+  background: rgba(88, 88, 88, 0.56);
+  border: 2px solid #3c3c3c;
+  box-shadow: inset 1px 1px 0 rgba(20,20,20,0.6), inset -1px -1px 0 rgba(220,220,220,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.hot-slot.selected {
+  border: 3px solid #f5f5f5;
+  box-shadow: 0 0 0 1px #111, inset 0 0 0 1px #444;
+  background: rgba(130, 130, 130, 0.72);
+  z-index: 2;
+  transform: scale(1.04);
+}
+.hot-slot canvas, .inv-slot canvas, .rec-slot canvas {
+  width: 82%;
+  height: 82%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.slot-count {
+  position: absolute;
+  right: 2px;
+  bottom: 0px;
+  font-size: clamp(9px, 1.9vh, 12px);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 #1e1e1e;
+  pointer-events: none;
+}
+.slot-dur {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 3px;
+  background: #111;
+  pointer-events: none;
+}
+.slot-dur-fill { height: 100%; background: #38e024; }
+
+#invOpenBtn {
+  background: rgba(125, 125, 125, 0.72);
+  color: #eaeaea;
+  font-size: clamp(14px, 3vh, 20px);
+  letter-spacing: 1px;
+  font-weight: 900;
+  text-shadow: 1.5px 1.5px 0 #222;
+}
+#invOpenBtn:active { background: rgba(185,185,185,0.88); }
+
+/* Toast / Action Bar / Chat feed */
+#chatLog {
+  position: absolute;
+  left: max(14px, calc(var(--safe-l) + 10px));
+  top: max(46px, calc(var(--safe-t) + 40px));
+  max-width: min(46vw, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+.chat-line {
+  background: rgba(0, 0, 0, 0.45);
+  padding: 2px 7px;
+  font-size: clamp(10px, 1.9vw, 12px);
+  line-height: 1.25;
+  text-shadow: 1px 1px 0 #111;
+  word-break: break-word;
+}
+#chatInputBar {
+  position: fixed;
+  left: 50%;
+  bottom: max(62px, calc(var(--safe-b) + 56px));
+  transform: translateX(-50%);
+  width: min(88vw, 520px);
+  display: none;
+  gap: 6px;
+  z-index: 65;
+  pointer-events: auto;
+  background: rgba(0,0,0,0.72);
+  border: 2px solid #555;
+  padding: 6px;
+}
+#chatInput {
+  flex: 1;
+  background: #141414;
+  border: 2px solid #777;
+  color: #fff;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+/* ====== IMAGE 2: SURVIVAL INVENTORY & RECIPE BOOK ====== */
+#invOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.58);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, var(--safe-t)) max(8px, var(--safe-r)) max(8px, var(--safe-b)) max(8px, var(--safe-l));
+}
+#invContainer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  max-height: 100%;
+  position: relative;
+}
+/* Left Floating Status Effects (Image 2) */
+#invEffectsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 118px;
+}
+.inv-eff-box {
+  background: linear-gradient(180deg, #3c3c3c 0%, #2a2a2a 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 #5b5b5b, inset -2px -2px 0 #181818;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+.inv-eff-time { color: #b5b5b5; font-size: 10px; }
+
+/* Classic MC Light Gray Panel (Image 2) */
+.mc-panel {
+  background: #c6c6c6;
+  border: 3px solid #000;
+  box-shadow:
+    inset 3px 3px 0 #ffffff,
+    inset -3px -3px 0 #555555;
+  padding: 10px;
+  color: #3f3f3f;
+  position: relative;
+}
+#invMainPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#invTopRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+#invAvatarSection {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+#armorCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#avatarWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#playerNameLbl {
+  font-size: 12px;
+  color: #333;
+  font-weight: 900;
+  margin-bottom: 2px;
+  line-height: 1;
+}
+#avatarPreview {
+  width: clamp(78px, 18vh, 96px);
+  height: clamp(110px, 27vh, 136px);
+  background: #050505;
+  border: 2px solid #373737;
+  box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 #fff;
+  image-rendering: pixelated;
+}
+#invCraftSection {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 112px;
+}
+#invTabHeader {
+  display: flex;
+  gap: 2px;
+  justify-content: space-between;
+  align-items: center;
+}
+#invCraftTitle {
+  font-size: 11px;
+  color: #404040;
+  font-weight: 900;
+}
+#invCloseX {
+  width: 24px;
+  height: 22px;
+  background: #b54545;
+  border: 2px solid #000;
+  box-shadow: inset 1px 1px 0 #e07b7b, inset -1px -1px 0 #6e1c1c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  line-height: 1;
+}
+#craftRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#craftGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+}
+#craftGrid.grid-3x3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+#craftArrow {
+  font-size: 20px;
+  color: #6b6b6b;
+  font-weight: 900;
+  line-height: 1;
+}
+#offhandRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.inv-grid-9 {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+}
+.inv-slot, .rec-slot {
+  position: relative;
+  width: clamp(28px, 7.6vh, 36px);
+  height: clamp(28px, 7.6vh, 36px);
+  background: #8b8b8b;
+  border-top: 2px solid #373737;
+  border-left: 2px solid #373737;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.inv-slot:hover, .rec-slot:hover { background: #a8a8a8; }
+.inv-slot.picked {
+  outline: 2px solid #ffdf40;
+  background: #778866;
+  z-index: 3;
+}
+.inv-slot.armor-empty::after {
+  content: attr(data-ph);
+  font-size: 13px;
+  color: rgba(55,55,55,0.55);
+}
+.rec-slot.can-craft { background: #8b9e84; }
+.rec-slot.locked { opacity: 0.42; filter: grayscale(0.5); }
+
+/* Right Recipe Book Panel (Image 2) */
+#recipeBookPanel {
+  display: flex;
+  position: relative;
+}
+#recipeBookInner {
+  background: #4e4e4e;
+  border: 3px solid #000;
+  box-shadow: inset 2px 2px 0 #737373, inset -2px -2px 0 #262626;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: clamp(188px, 31vw, 224px);
+}
+#recipeSearchRow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+#recipeSearch {
+  flex: 1;
+  min-width: 0;
+  background: #222;
+  border: 2px solid #000;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 6px;
+  outline: none;
+}
+#craftableToggle {
+  width: 34px;
+  height: 26px;
+  background: #3d7d2d;
+  border: 2px solid #000;
+  box-shadow: inset 1px 1px 0 #68b853, inset -1px -1px 0 #214a17;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+#craftableToggle.off { background: #6b6b6b; box-shadow: inset 1px 1px 0 #999, inset -1px -1px 0 #333; }
+#recipeGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  max-height: clamp(148px, 46vh, 220px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+#recipeTabs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-left: -2px;
+  margin-top: 8px;
+}
+.rec-tab {
+  width: 34px;
+  height: 32px;
+  background: #8b8b8b;
+  border: 2px solid #000;
+  border-left: none;
+  box-shadow: inset 0 2px 0 #bdbdbd, inset -2px -2px 0 #4f4f4f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+}
+.rec-tab.active {
+  background: #c6c6c6;
+  width: 38px;
+  box-shadow: inset 0 2px 0 #fff, inset -2px -2px 0 #555;
+  z-index: 2;
+}
+#recipeHint {
+  font-size: 10px;
+  color: #ffe990;
+  background: rgba(0,0,0,0.45);
+  padding: 3px 6px;
+  min-height: 22px;
+  line-height: 1.25;
+}
+
+/* Furnace & Chest sub-panels inside Inventory modal */
+#furnaceSection, #chestSection {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+#furnaceWork {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+#furnaceLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+#furnaceFlame {
+  font-size: 18px;
+  filter: grayscale(1);
+}
+#furnaceFlame.lit { filter: grayscale(0) drop-shadow(0 0 6px #ff8800); }
+#furnaceBarWrap {
+  width: 44px;
+  height: 10px;
+  background: #444;
+  border: 2px solid #222;
+}
+#furnaceBarFill {
+  height: 100%;
+  width: 0%;
+  background: #ffaa22;
+}
+
+/* Cursor floating item tooltip */
+#itemTooltip {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  background: rgba(18, 4, 24, 0.94);
+  border: 2px solid #5a1db8;
+  box-shadow: inset 0 0 0 1px #2a0a5e;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: #fff;
+  max-width: 220px;
+  display: none;
+  line-height: 1.3;
+}
+#heldCursor {
+  position: fixed;
+  z-index: 115;
+  pointer-events: none;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  display: none;
+}
+
+/* Generic MC Dialog Modals (Create World, Multiplayer, Options, Pause, Death) */
+.mc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: rgba(0,0,0,0.68);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, var(--safe-t)) max(12px, var(--safe-r)) max(10px, var(--safe-b)) max(12px, var(--safe-l));
+}
+.mc-dialog {
+  background: #303030;
+  border: 3px solid #000;
+  box-shadow: inset 2px 2px 0 #5b5b5b, inset -2px -2px 0 #171717;
+  width: min(92vw, 500px);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mc-dialog h2 {
+  font-size: 16px;
+  color: #ffe86b;
+  text-shadow: 2px 2px 0 #111;
+  text-align: center;
+  border-bottom: 2px solid #4f4f4f;
+  padding-bottom: 6px;
+}
+.mc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #ddd;
+}
+.mc-field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #eee;
+}
+.mc-input, .mc-select, .mc-textarea {
+  background: #141414;
+  border: 2px solid #777;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  outline: none;
+  width: 100%;
+}
+.mc-textarea { resize: vertical; min-height: 54px; font-size: 10px; }
+.mc-note {
+  background: rgba(0,0,0,0.45);
+  border-left: 3px solid #55d65c;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #d8f5da;
+}
+.mc-note.warn { border-left-color: #f0b232; color: #fff2cc; }
+.world-item {
+  background: #202020;
+  border: 2px solid #555;
+  padding: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.mp-tab-bar {
+  display: flex;
+  gap: 4px;
+}
+.mp-tab {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 11px;
+  background: #484848;
+  border: 2px solid #000;
+  color: #ccc;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+}
+.mp-tab.active { background: #3b7d2c; color: #fff; }
+.mp-pane { display: none; flex-direction: column; gap: 8px; }
+.mp-pane.active { display: flex; }
+
+/* Portrait Orientation Warning */
+#rotateWarning {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #141914;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+}
+@media (orientation: portrait) and (max-width: 720px) {
+  #rotateWarning { display: flex; }
+}
+/* Responsive tweak for very short phone landscape screens */
+@media (max-height: 430px) {
+  #invEffectsPanel { display: none !important; }
+  .mc-panel { padding: 6px; }
+  #recipeBookInner { width: 184px; padding: 5px; }
+}
+/* Loading screen */
+#loadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: #24211b;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#loadingBarOuter {
+  width: min(70vw, 320px);
+  height: 14px;
+  background: #111;
+  border: 2px solid #888;
+}
+#loadingBarInner {
+  height: 100%;
+  width: 0%;
+  background: #55d63c;
+  transition: width 0.15s;
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="screenTint"></div>
+<div id="hurtFlash"></div>
+
+<!-- Center Crosshair & 1.5s Mine Progress Ring -->
+<div id="crosshairWrap">
+  <svg id="crosshairSvg" viewBox="0 0 44 44">
+    <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" id="mineRingBg" style="display:none"/>
+    <circle cx="22" cy="22" r="17" fill="none" stroke="#ffea55" stroke-width="3.2" stroke-linecap="butt"
+            stroke-dasharray="106.8" stroke-dashoffset="106.8" transform="rotate(-90 22 22)" id="mineRingProg"/>
+  </svg>
+  <div id="crosshairPlus"></div>
+</div>
+
+<!-- ========== IMAGE 3: TITLE SCREEN ========== -->
+<div id="titleScreen">
+  <div id="logoWrap">
+    <canvas id="logoCanvas" width="900" height="170"></canvas>
+    <div id="splashText">Made in Vinh Long!</div>
+  </div>
+  <div id="menuButtons">
+    <button class="mc-btn" id="btnSingleplayer" data-i18n="singleplayer">Singleplayer</button>
+    <button class="mc-btn" id="btnMultiplayer" data-i18n="multiplayer">Multiplayer</button>
+    <div class="mc-row">
+      <button class="mc-btn" id="btnMods" data-i18n="mods">Mods / Đồ họa</button>
+      <button class="mc-btn" id="btnWorlds" data-i18n="worlds">Worlds / Saves</button>
+    </div>
+    <div class="mc-row">
+      <button class="mc-btn mc-btn-icon" id="btnLang" title="Language EN/VI">🌐</button>
+      <button class="mc-btn" id="btnOptions" data-i18n="options">Options...</button>
+      <button class="mc-btn" id="btnQuit" data-i18n="fullscreen">Fullscreen</button>
+    </div>
+  </div>
+  <div id="titleFooter">
+    <div id="titleFooterLeft">
+      Phuoc Loc Craft 1.21.0<br>
+      Infinite Voxel Engine (WebGL2)<br>
+      Powered by Pure JS + PBR Atlas<br>
+      LAN P2P &bull; Survival &bull; Android APK
+    </div>
+    <div id="titleFooterRight">
+      © Võ Phước Lộc &bull; Landscape Edition
+    </div>
+  </div>
+</div>
+
+<!-- ========== IMAGE 1: GAMEPLAY HUD ========== -->
+<div id="hud">
+  <div id="posBox">Position: 0, 48, 0</div>
+  <div id="fpsBox">
+    <div id="fpsText">60 FPS</div>
+    <button id="fsBtnHud" title="Toàn màn hình">⛶</button>
+  </div>
+
+  <!-- Top-center 3 classic square pixel buttons -->
+  <div id="topCenterBtns">
+    <button class="hud-top-btn" id="btnCamToggle" title="Góc nhìn / Camera">
+      <svg viewBox="0 0 16 16">
+        <rect x="4" y="1" width="8" height="6" fill="#2d2d2d"/>
+        <rect x="5" y="2" width="6" height="4" fill="#d9b08c"/>
+        <rect x="5" y="3" width="2" height="1" fill="#222"/>
+        <rect x="9" y="3" width="2" height="1" fill="#222"/>
+        <rect x="3" y="7" width="10" height="5" fill="#2d2d2d"/>
+        <rect x="4" y="8" width="8" height="3" fill="#4f4f4f"/>
+        <rect x="1" y="7" width="2" height="4" fill="#d9b08c"/>
+        <rect x="13" y="7" width="2" height="4" fill="#d9b08c"/>
+        <rect x="5" y="12" width="2" height="3" fill="#3a3a6a"/>
+        <rect x="9" y="12" width="2" height="3" fill="#3a3a6a"/>
+      </svg>
+    </button>
+    <button class="hud-top-btn" id="btnChatOpen" title="Chat / Lệnh">
+      <svg viewBox="0 0 16 16">
+        <rect x="2" y="3" width="12" height="8" fill="#2a2a2a"/>
+        <rect x="3" y="4" width="10" height="6" fill="#d8d8d8"/>
+        <rect x="4" y="11" width="3" height="2" fill="#2a2a2a"/>
+        <rect x="5" y="10" width="2" height="2" fill="#d8d8d8"/>
+        <rect x="4" y="6" width="2" height="2" fill="#2a2a2a"/>
+        <rect x="7" y="6" width="2" height="2" fill="#2a2a2a"/>
+        <rect x="10" y="6" width="2" height="2" fill="#2a2a2a"/>
+      </svg>
+    </button>
+    <button class="hud-top-btn" id="btnPauseOpen" title="Menu">
+      <svg viewBox="0 0 16 16">
+        <rect x="3" y="4" width="10" height="2" fill="#2a2a2a"/>
+        <rect x="3" y="7" width="10" height="2" fill="#2a2a2a"/>
+        <rect x="3" y="10" width="10" height="2" fill="#2a2a2a"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="chatLog"></div>
+  <div id="hudEffects"></div>
+
+  <!-- Left Classic Bedrock D-pad -->
+  <div id="dpad">
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dpUp" data-dir="up">
+      <svg viewBox="0 0 16 16"><polygon points="8,3 14,11 2,11"/></svg>
+    </div>
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dpLeft" data-dir="left">
+      <svg viewBox="0 0 16 16"><polygon points="3,8 11,2 11,14"/></svg>
+    </div>
+    <div class="dpad-btn" id="dpSneak" data-dir="sneak" title="Cúi / Bay xuống">
+      <svg viewBox="0 0 16 16">
+        <rect x="7" y="3" width="2" height="10"/>
+        <rect x="5" y="5" width="6" height="2"/>
+        <rect x="4" y="11" width="8" height="2"/>
+      </svg>
+    </div>
+    <div class="dpad-btn" id="dpRight" data-dir="right">
+      <svg viewBox="0 0 16 16"><polygon points="13,8 5,2 5,14"/></svg>
+    </div>
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dpDown" data-dir="down">
+      <svg viewBox="0 0 16 16"><polygon points="8,13 14,5 2,5"/></svg>
+    </div>
+    <div class="dpad-empty"></div>
+  </div>
+
+  <!-- Right Jump / Fly Button -->
+  <div id="rightControls">
+    <div class="dpad-btn" id="flyDownBtn">▼</div>
+    <div id="jumpBtn" title="Nhảy (Bấm đúp để bay ở Sáng tạo)">
+      <svg viewBox="0 0 16 16">
+        <polygon points="8,2 13,8 10,8 10,11 6,11 6,8 3,8"/>
+        <rect x="4" y="12.5" width="8" height="1.8"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Bottom Center Survival Bars + 9-slot Hotbar + '...' button -->
+  <div id="bottomCenter">
+    <div id="heldItemName"></div>
+    <div id="survivalBars">
+      <div id="barTopRow">
+        <div class="icon-bar" id="armorBar"></div>
+        <div class="icon-bar" id="airBar"></div>
+      </div>
+      <div id="barMidRow">
+        <div class="icon-bar" id="heartBar"></div>
+        <div class="icon-bar" id="foodBar"></div>
+      </div>
+      <div id="xpWrap"><div id="xpFill"></div><div id="xpLvl">1</div></div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+</div>
+
+<!-- In-game Chat Input -->
+<div id="chatInputBar">
+  <input type="text" id="chatInput" placeholder="Nhập tin nhắn hoặc lệnh (/time set day, /gamemode c, /tp 0 60 0)..." maxlength="120">
+  <button class="mc-btn mc-green" style="flex:0 0 64px;height:32px;font-size:12px" id="chatSendBtn">Gửi</button>
+  <button class="mc-btn" style="flex:0 0 36px;height:32px;font-size:12px" id="chatCancelBtn">✕</button>
+</div>
+
+<!-- ========== IMAGE 2: INVENTORY / CRAFTING / FURNACE / CHEST ========== -->
+<div id="invOverlay">
+  <div id="invContainer">
+    <div id="invEffectsPanel"></div>
+    <div class="mc-panel" id="invMainPanel">
+      <!-- Top section swaps between Player Inventory, Furnace, or Chest -->
+      <div id="invTopRow">
+        <div id="invAvatarSection">
+          <div id="armorCol"></div>
+          <div id="avatarWrap">
+            <div id="playerNameLbl">Phước Lộc</div>
+            <canvas id="avatarPreview" width="96" height="136"></canvas>
+          </div>
+        </div>
+        <div id="invCraftSection">
+          <div id="invTabHeader">
+            <span id="invCraftTitle">Chế tạo 2×2</span>
+            <button id="invCloseX">✕</button>
+          </div>
+          <div id="craftRow">
+            <div id="craftGrid"></div>
+            <div id="craftArrow">➜</div>
+            <div id="craftOutputWrap"></div>
+          </div>
+          <div id="offhandRow">
+            <span style="font-size:10px;color:#555">Tay phụ / Bàn:</span>
+            <button class="mc-btn" id="btnQuickTrash" style="flex:0 0 auto;height:24px;font-size:10px;padding:0 6px">Thả đồ</button>
+            <div id="offhandSlotWrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Furnace Panel -->
+      <div id="furnaceSection">
+        <div id="invTabHeader" style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:900">Lò nung (Furnace)</span>
+          <button id="furnaceCloseX" class="mc-btn mc-red" style="flex:0 0 24px;height:22px;padding:0;font-size:11px">✕</button>
+        </div>
+        <div id="furnaceWork">
+          <div id="furnaceLeft">
+            <div id="fInWrap"></div>
+            <div id="furnaceFlame">🔥</div>
+            <div id="fFuelWrap"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div id="furnaceBarWrap"><div id="furnaceBarFill"></div></div>
+            <span style="font-size:10px;color:#444" id="furnacePct">0%</span>
+          </div>
+          <div id="fOutWrap"></div>
+        </div>
+      </div>
+
+      <!-- Chest Panel -->
+      <div id="chestSection">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:900">Rương đồ (Chest)</span>
+          <button id="chestCloseX" class="mc-btn mc-red" style="flex:0 0 24px;height:22px;padding:0;font-size:11px">✕</button>
+        </div>
+        <div id="chestGrid" class="inv-grid-9"></div>
+      </div>
+
+      <!-- Main 27 Inventory Slots + 9 Hotbar Slots -->
+      <div id="invMainGrid" class="inv-grid-9"></div>
+      <div id="invHotbarGrid" class="inv-grid-9" style="margin-top:4px"></div>
+    </div>
+
+    <!-- Right Recipe Book Panel (Image 2) -->
+    <div id="recipeBookPanel">
+      <div id="recipeBookInner">
+        <div id="recipeSearchRow">
+          <input type="text" id="recipeSearch" placeholder="🔍 Search...">
+          <button id="craftableToggle" title="Lọc công thức đủ nguyên liệu">✓</button>
+        </div>
+        <div id="recipeGrid"></div>
+        <div id="recipeHint">Chạm công thức để chế tạo nhanh!</div>
+      </div>
+      <div id="recipeTabs">
+        <button class="rec-tab active" data-cat="all" title="Tất cả">🧭</button>
+        <button class="rec-tab" data-cat="tools" title="Công cụ & Giáp">⚔️</button>
+        <button class="rec-tab" data-cat="blocks" title="Khối xây dựng">🧱</button>
+        <button class="rec-tab" data-cat="food" title="Thức ăn & Đời sống">🍎</button>
+        <button class="rec-tab" data-cat="nature" title="Khoáng & Tự nhiên">🔴</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="itemTooltip"></div>
+<canvas id="heldCursor" width="32" height="32"></canvas>
+
+<!-- ========== CREATE WORLD / SINGLEPLAYER MODAL ========== -->
+<div class="mc-modal-backdrop" id="singleplayerModal">
+  <div class="mc-dialog">
+    <h2>Tạo / Vào Thế Giới</h2>
+    <div class="mc-field">
+      <label>Tên thế giới</label>
+      <input class="mc-input" id="newWorldName" value="Thế giới của Lộc" maxlength="32">
+    </div>
+    <div class="mc-field">
+      <label>Tên nhân vật (hiển thị trong game & LAN)</label>
+      <input class="mc-input" id="playerNameInput" value="Phước Lộc" maxlength="16">
+    </div>
+    <div class="mc-field-row">
+      <span>Chế độ chơi</span>
+      <select class="mc-select" id="newWorldMode" style="width:52%">
+        <option value="survival">Sinh tồn (Survival)</option>
+        <option value="creative">Sáng tạo (Creative)</option>
+      </select>
+    </div>
+    <div class="mc-field-row">
+      <span>Seed (bỏ trống = ngẫu nhiên)</span>
+      <input class="mc-input" id="newWorldSeed" placeholder="Ví dụ: 2026" style="width:52%">
+    </div>
+    <div class="mc-field-row">
+      <span>Chất lượng đồ họa</span>
+      <select class="mc-select" id="newWorldGfx" style="width:52%">
+        <option value="ultra">Tối đa (Ultra AO + Shader)</option>
+        <option value="high">Cao (Cân bằng 60FPS)</option>
+        <option value="fast">Nhanh (Tiết kiệm pin)</option>
+      </select>
+    </div>
+    <div class="mc-row" style="margin-top:4px">
+      <button class="mc-btn mc-green" id="btnConfirmCreateWorld">▶ Bắt đầu chơi</button>
+      <button class="mc-btn" id="btnCancelSP">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SAVED WORLDS MODAL ========== -->
+<div class="mc-modal-backdrop" id="worldsModal">
+  <div class="mc-dialog">
+    <h2>Thế Giới Đã Lưu</h2>
+    <div id="worldsList" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto"></div>
+    <div class="mc-row">
+      <button class="mc-btn mc-green" id="btnNewWorldFromList">+ Thế giới mới</button>
+      <button class="mc-btn" id="btnCloseWorlds">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MULTIPLAYER LAN / SAME-NETWORK MODAL ========== -->
+<div class="mc-modal-backdrop" id="mpModal">
+  <div class="mc-dialog">
+    <h2>Chơi Chung (Multiplayer / LAN)</h2>
+    <div class="mc-field-row">
+      <span>Tên hiển thị</span>
+      <input class="mc-input" id="mpNameInput" value="Phước Lộc" style="width:58%" maxlength="16">
+    </div>
+    <div class="mp-tab-bar">
+      <button class="mp-tab active" data-pane="mpWifi">Wi-Fi/Offline P2P</button>
+      <button class="mp-tab" data-pane="mpRoom">Mã phòng 4 số</button>
+      <button class="mp-tab" data-pane="mpWs">LAN WS / Tab</button>
+    </div>
+
+    <!-- Offline Direct WebRTC SDP (Zero server on same Wi-Fi!) -->
+    <div class="mp-pane active" id="mpWifi">
+      <div class="mc-note">
+        Hoạt động <b>100% cùng Wi-Fi / Hotspot không cần mạng Internet</b>! Máy chủ tạo Mã Mời → gửi qua Zalo/tin nhắn → bạn bè dán vào → gửi lại Mã Trả Lời là kết nối trực tiếp.
+      </div>
+      <div class="mc-row">
+        <button class="mc-btn mc-green" id="btnRtcHost">1. Tạo phòng (Host)</button>
+        <button class="mc-btn" id="btnRtcCopy">Sao chép mã</button>
+      </div>
+      <textarea class="mc-textarea" id="rtcLocalCode" readonly placeholder="Mã mời của bạn sẽ hiện ở đây..."></textarea>
+      <textarea class="mc-textarea" id="rtcRemoteCode" placeholder="Dán Mã Mời (nếu là khách) hoặc Mã Trả Lời (nếu là chủ phòng) vào đây..."></textarea>
+      <div class="mc-row">
+        <button class="mc-btn mc-green" id="btnRtcAccept">2. Xác nhận kết nối</button>
+      </div>
+    </div>
+
+    <!-- Online Quick Room Code (PeerJS lazy-load) -->
+    <div class="mp-pane" id="mpRoom">
+      <div class="mc-note">
+        Dùng chung Wi-Fi có Internet: chủ phòng tạo mã <b>4 số</b>, bạn bè chỉ cần nhập mã đó để vào chung ngay lập tức!
+      </div>
+      <div class="mc-row">
+        <button class="mc-btn mc-green" id="btnPeerHost">Tạo mã phòng</button>
+        <span id="peerRoomDisplay" style="font-size:18px;color:#ffe955;min-width:86px;text-align:center">----</span>
+      </div>
+      <div class="mc-row">
+        <input class="mc-input" id="peerJoinInput" placeholder="Nhập mã 4 số (VD: 4829)" maxlength="8">
+        <button class="mc-btn mc-green" id="btnPeerJoin" style="flex:0 0 110px">Vào phòng</button>
+      </div>
+    </div>
+
+    <!-- Local WebSocket + BroadcastChannel -->
+    <div class="mp-pane" id="mpWs">
+      <div class="mc-note">
+        Kết nối server LAN cục bộ (<code>node lan-server.js</code> kèm trong file ZIP) hoặc thử nhanh nhiều tab trên cùng thiết bị.
+      </div>
+      <div class="mc-row">
+        <input class="mc-input" id="wsUrlInput" value="ws://192.168.1.100:8080">
+        <button class="mc-btn mc-green" id="btnWsConnect" style="flex:0 0 96px">Kết nối</button>
+      </div>
+      <button class="mc-btn" id="btnTabSync">Bật đồng bộ Nhiều Tab (cùng máy)</button>
+    </div>
+
+    <div class="mc-note warn" id="mpStatus">Trạng thái: Chưa kết nối (Chơi đơn)</div>
+    <div class="mc-row">
+      <button class="mc-btn mc-red" id="btnMpDisconnect">Ngắt kết nối</button>
+      <button class="mc-btn" id="btnCloseMp">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== OPTIONS / MODS GRAPHICS MODAL ========== -->
+<div class="mc-modal-backdrop" id="optionsModal">
+  <div class="mc-dialog">
+    <h2>Tùy chọn & Đồ họa (Mods)</h2>
+    <div class="mc-field-row">
+      <span>Preset đồ họa</span>
+      <select class="mc-select" id="optGfx" style="width:52%">
+        <option value="ultra">Ultra (AO + Nước động + Gió + Bóng)</option>
+        <option value="high">High (AO + Mây + Ánh sáng)</option>
+        <option value="fast">Fast (Siêu mượt)</option>
+      </select>
+    </div>
+    <div class="mc-field-row">
+      <span>Tầm nhìn render (Chunks)</span>
+      <span id="optRdVal">5</span>
+    </div>
+    <input type="range" id="optRd" min="3" max="8" step="1" value="5">
+    <div class="mc-field-row">
+      <span>Góc nhìn FOV</span>
+      <span id="optFovVal">74°</span>
+    </div>
+    <input type="range" id="optFov" min="60" max="100" step="1" value="74">
+    <div class="mc-field-row">
+      <span>Độ nhạy vuốt 360°</span>
+      <span id="optSensVal">1.0x</span>
+    </div>
+    <input type="range" id="optSens" min="0.4" max="2.4" step="0.1" value="1.0">
+    <div class="mc-field-row">
+      <span>Thời gian đè đập khối</span>
+      <select class="mc-select" id="optMineMode" style="width:52%">
+        <option value="fixed15">Cố định 1.5 giây (Mặc định)</option>
+        <option value="tool">1.5s tay không (nhanh hơn theo cúp)</option>
+      </select>
+    </div>
+    <div class="mc-field-row">
+      <span>Hiển thị tọa độ & FPS</span>
+      <div style="display:flex;gap:10px;align-items:center">
+        <label><input type="checkbox" id="optCoords" checked> Tọa độ</label>
+        <label><input type="checkbox" id="optFps"> FPS</label>
+      </div>
+    </div>
+    <div class="mc-field-row">
+      <span>Âm lượng SFX</span>
+      <input type="checkbox" id="optSound" checked>
+    </div>
+    <div class="mc-field-row">
+      <span>Auto-Jump (tự nhảy khi chạm bậc)</span>
+      <input type="checkbox" id="optAutoJump" checked>
+    </div>
+    <div class="mc-row" style="margin-top:4px">
+      <button class="mc-btn mc-green" id="btnCloseOptions">Lưu & Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAUSE MENU ========== -->
+<div class="mc-modal-backdrop" id="pauseModal">
+  <div class="mc-dialog" style="max-width:360px">
+    <h2>Tạm Dừng (Paused)</h2>
+    <button class="mc-btn mc-green" id="btnResume">Tiếp tục chơi</button>
+    <button class="mc-btn" id="btnPauseSave">💾 Lưu thế giới</button>
+    <button class="mc-btn" id="btnPauseMp">🌐 Chơi chung (Multiplayer)</button>
+    <button class="mc-btn" id="btnPauseOpts">⚙ Tùy chọn & Đồ họa</button>
+    <button class="mc-btn" id="btnPauseGamemode">Đổi chế độ (Sinh tồn / Sáng tạo)</button>
+    <button class="mc-btn mc-red" id="btnPauseQuit">Lưu & Về màn hình chính</button>
+  </div>
+</div>
+
+<!-- ========== DEATH SCREEN ========== -->
+<div class="mc-modal-backdrop" id="deathModal" style="background:rgba(120,0,0,0.62)">
+  <div class="mc-dialog" style="max-width:340px;text-align:center">
+    <h2 style="color:#ff5555;font-size:22px">Bạn đã tử nạn!</h2>
+    <div id="deathScore" style="font-size:13px;color:#ffe666">Cấp độ: 0</div>
+    <button class="mc-btn mc-green" id="btnRespawn">Hồi sinh (Respawn)</button>
+    <button class="mc-btn" id="btnDeathTitle">Về màn hình chính</button>
+  </div>
+</div>
+
+<!-- ========== LOADING & ROTATE ========== -->
+<div id="loadingOverlay">
+  <div style="font-size:18px;color:#ffe65c;text-shadow:2px 2px 0 #000">Phuoc Loc Craft</div>
+  <div id="loadingStatus" style="font-size:12px;color:#ddd">Đang tạo địa hình & hang động...</div>
+  <div id="loadingBarOuter"><div id="loadingBarInner"></div></div>
+</div>
+
+<div id="rotateWarning">
+  <div style="font-size:48px">📱↻</div>
+  <div style="font-size:18px;color:#ffe65c">Xoay ngang điện thoại</div>
+  <div style="font-size:13px;color:#ccc;max-width:280px">Phuoc Loc Craft được tối ưu chơi ở màn hình ngang (Landscape) để có D-pad, nút nhảy và kho đồ thoải mái nhất!</div>
+  <button class="mc-btn mc-green" id="btnForceLandscape" style="flex:0 0 auto;padding:0 18px">Thử khóa ngang & Toàn màn hình</button>
+</div>
+
