@@ -1,0 +1,105 @@
+name: Build Android APK (Phuoc Loc Craft)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Configure pre-installed Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project (if missing) and sync www/
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply custom grass-block Android launcher icons
+        run: |
+          if [ -d "android_icons" ]; then
+            cp -rf android_icons/* android/app/src/main/res/
+          fi
+          BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
+          cat > "$BG_XML" << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#2c2119</color>
+          </resources>
+          XML
+          echo "Applied custom Android icons successfully."
+
+      - name: Patch AndroidManifest.xml (landscape, hardware acceleration, INTERNET)
+        run: |
+          python3 - << 'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          ANDROID_NS = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ANDROID_NS)
+
+          tree = ET.parse(manifest_path)
+          root = tree.getroot()
+
+          has_internet = any(
+              el.tag == "uses-permission" and el.get(f"{{{ANDROID_NS}}}name") == "android.permission.INTERNET"
+              for el in root
+          )
+          if not has_internet:
+              perm = ET.Element("uses-permission", {f"{{{ANDROID_NS}}}name": "android.permission.INTERNET"})
+              root.insert(0, perm)
+
+          app = root.find("application")
+          if app is not None:
+              app.set(f"{{{ANDROID_NS}}}hardwareAccelerated", "true")
+              for act in app.findall("activity"):
+                  name = act.get(f"{{{ANDROID_NS}}}name", "")
+                  if name.endswith("MainActivity") or name == ".MainActivity":
+                      act.set(f"{{{ANDROID_NS}}}screenOrientation", "sensorLandscape")
+                      act.set(f"{{{ANDROID_NS}}}hardwareAccelerated", "true")
+
+          ET.indent(tree, space="    ")
+          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+          print("Patched AndroidManifest.xml successfully:")
+          print(manifest_path.read_text(encoding="utf-8"))
+          PY
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload app-debug.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phuoc-loc-craft-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
